@@ -1,19 +1,29 @@
 ### Root
-GET http://127.0.0.1:8000/
+GET https://rag-app-prod.onrender.com/
 
 ### Health check
-GET http://127.0.0.1:8000/health
+GET https://rag-app-prod.onrender.com/health
 
 ### Ask a question
+### Should return 401 - no key
 POST http://127.0.0.1:8000/ask
 Content-Type: application/json
 
 {
-  "question": "Who founded Acme Corporation?"
+  "question": "Who founded Acme?"
+}
+
+### Should return 200 - correct key
+POST http://127.0.0.1:8000/ask
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "Who founded Acme?"
 }
 
 ### Test empty question validation
-POST http://127.0.0.1:8000/ask
+POST https://rag-app-prod.onrender.com/ask
 Content-Type: application/json
 
 {

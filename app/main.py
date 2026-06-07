@@ -1,20 +1,13 @@
 """
-app/main.py — Production FastAPI application.
-
-Production improvements over the beginner version:
-- Lifespan context manager (replaces deprecated @app.on_event)
-- RAG chain stored in app state, not a global variable
-- CORS middleware for frontend access
-- Structured JSON error responses
-- /health endpoint with model and vector store info
-- Proper logging throughout
+app/main.py — Production FastAPI application with API key authentication.
 """
 
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Security, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, field_validator
 from app.config import settings
 from app.rag import build_rag_chain, query_rag
@@ -28,16 +21,39 @@ log = logging.getLogger("main")
 
 
 # ---------------------------------------------------------------------------
-# Lifespan: runs on startup and shutdown
+# Auth
+# ---------------------------------------------------------------------------
+api_key_header = APIKeyHeader(name="Authorization", auto_error=False)
+
+
+def verify_api_key(authorization: str = Security(api_key_header)):
+    """
+    Expects header:  Authorization: Bearer <your-api-key>
+    Returns the key if valid, raises 401 if missing or wrong.
+    """
+    if not authorization:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Authorization header. Expected: Bearer <api-key>",
+        )
+    scheme, _, key = authorization.partition(" ")
+    if scheme.lower() != "bearer" or key != settings.api_key:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key.",
+        )
+    return key
+
+
+# ---------------------------------------------------------------------------
+# Lifespan
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
     log.info("Starting up — building RAG chain...")
     app.state.rag_chain = build_rag_chain()
     log.info("Startup complete")
     yield
-    # Shutdown
     log.info("Shutting down")
 
 
@@ -51,7 +67,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — allows any origin in dev; tighten for production by replacing "*"
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -62,7 +77,7 @@ app.add_middleware(
 
 
 # ---------------------------------------------------------------------------
-# Global error handler — returns structured JSON instead of HTML error pages
+# Global error handler
 # ---------------------------------------------------------------------------
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -116,7 +131,7 @@ def health():
     }
 
 
-@app.post("/ask", response_model=AnswerResponse)
+@app.post("/ask", response_model=AnswerResponse, dependencies=[Depends(verify_api_key)])
 def ask(request: QuestionRequest):
     log.info("Question received: %s", request.question)
     try:
