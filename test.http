@@ -1,0 +1,21 @@
+### Root
+GET http://127.0.0.1:8000/
+
+### Health check
+GET http://127.0.0.1:8000/health
+
+### Ask a question
+POST http://127.0.0.1:8000/ask
+Content-Type: application/json
+
+{
+  "question": "Who founded Acme Corporation?"
+}
+
+### Test empty question validation
+POST http://127.0.0.1:8000/ask
+Content-Type: application/json
+
+{
+  "question": "   "
+}
