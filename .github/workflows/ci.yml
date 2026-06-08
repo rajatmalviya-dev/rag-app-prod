@@ -9,6 +9,19 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      GOOGLE_API_KEY: fake-google-key
+      GEMINI_CHAT_MODEL: gemini-2.5-flash
+      GEMINI_EMBEDDING_MODEL: gemini-embedding-2
+      QDRANT_URL: https://fake.qdrant.io
+      QDRANT_API_KEY: fake-qdrant-key
+      QDRANT_COLLECTION_NAME: rag_documents
+      LOG_LEVEL: INFO
+      API_KEY: test-api-key-123
+      LANGCHAIN_TRACING_V2: "false"
+      LANGCHAIN_API_KEY: fake-langsmith-key
+      LANGCHAIN_PROJECT: rag-app-test
 
     steps:
       - name: Checkout code
@@ -18,21 +31,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
       - name: Run tests
         run: pytest tests/ -v
-        env:
-          GOOGLE_API_KEY: fake-google-key
-          GEMINI_CHAT_MODEL: gemini-2.5-flash
-          GEMINI_EMBEDDING_MODEL: gemini-embedding-2
-          QDRANT_URL: https://fake.qdrant.io
-          QDRANT_API_KEY: fake-qdrant-key
-          QDRANT_COLLECTION_NAME: rag_documents
-          LOG_LEVEL: INFO
-          API_KEY: test-api-key-123
-          LANGCHAIN_TRACING_V2: "false"
-          LANGCHAIN_API_KEY: fake-langsmith-key
-          LANGCHAIN_PROJECT: rag-app-test
