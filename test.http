@@ -31,6 +31,14 @@ Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
   "question": "   "
 }
 
+### Streaming endpoint
+POST https://rag-app-prod.onrender.com/ask/stream
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "Who founded Acme Corporation?"
+}
 
 
 ### Root
@@ -75,3 +83,29 @@ Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
 {
   "question": "Who founded Acme Corporation?"
 }
+
+
+
+### First question
+POST http://127.0.0.1:8000/ask/chat
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "Who founded Acme Corporation?",
+  "session_id": "user-123"
+}
+
+### Follow-up — no mention of Acme or founders
+POST http://127.0.0.1:8000/ask/chat
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "When did they start it?",
+  "session_id": "user-123"
+}
+
+### Clear the session
+DELETE http://127.0.0.1:8000/ask/chat/user-123
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
