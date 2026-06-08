@@ -1,17 +1,19 @@
 """
-app/main.py — Production FastAPI application with API key authentication and LangSmith tracing.
+app/main.py — Production FastAPI application with API key authentication,
+LangSmith tracing, and streaming responses.
 """
 
 import os
 import logging
 from contextlib import asynccontextmanager
+from typing import AsyncGenerator
 from fastapi import FastAPI, HTTPException, Request, Security, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, field_validator
 from app.config import settings
-from app.rag import build_rag_chain, query_rag
+from app.rag import build_rag_chain, query_rag, stream_rag
 
 # ---------------------------------------------------------------------------
 # LangSmith — must be set before any LangChain imports are used
@@ -112,6 +114,24 @@ class AnswerResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# SSE helper
+# ---------------------------------------------------------------------------
+async def token_generator(question: str) -> AsyncGenerator[str, None]:
+    """
+    Wraps the synchronous stream_rag generator into SSE format.
+    Each token is sent as:  data: <token>\n\n
+    A final  data: [DONE]\n\n  signals the stream is complete.
+    """
+    try:
+        for token in stream_rag(question):
+            yield f"data: {token}\n\n"
+        yield "data: [DONE]\n\n"
+    except Exception as exc:
+        log.error("Streaming error: %s", exc, exc_info=True)
+        yield f"data: [ERROR] {str(exc)}\n\n"
+
+
+# ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 @app.get("/")
@@ -138,6 +158,7 @@ def health():
 
 @app.post("/ask", response_model=AnswerResponse, dependencies=[Depends(verify_api_key)])
 def ask(request: QuestionRequest):
+    """Standard endpoint — waits for the full answer then returns it as JSON."""
     log.info("Question received: %s", request.question)
     try:
         answer = query_rag(app.state.rag_chain, request.question)
@@ -146,3 +167,22 @@ def ask(request: QuestionRequest):
     except Exception as exc:
         log.error("Error generating answer: %s", exc, exc_info=True)
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/ask/stream", dependencies=[Depends(verify_api_key)])
+def ask_stream(request: QuestionRequest):
+    """
+    Streaming endpoint — returns tokens one by one as Gemini generates them.
+    Response format: Server-Sent Events (SSE)
+    Each chunk:  data: <token>\\n\\n
+    Final chunk: data: [DONE]\\n\\n
+    """
+    log.info("Streaming question received: %s", request.question)
+    return StreamingResponse(
+        token_generator(request.question),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # disables Nginx buffering on Render
+        },
+    )

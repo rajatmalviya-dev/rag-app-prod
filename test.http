@@ -65,3 +65,13 @@ Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
 {
   "question": "   "
 }
+
+
+### Streaming endpoint
+POST http://127.0.0.1:8000/ask/stream
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "Who founded Acme Corporation?"
+}
