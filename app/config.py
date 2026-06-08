@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     # Auth
     api_key: str
 
+    # LangSmith
+    langchain_tracing_v2: bool = True
+    langchain_api_key: str
+    langchain_project: str = "rag-app-prod"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

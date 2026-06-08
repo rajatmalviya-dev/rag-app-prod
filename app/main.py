@@ -1,7 +1,8 @@
 """
-app/main.py — Production FastAPI application with API key authentication.
+app/main.py — Production FastAPI application with API key authentication and LangSmith tracing.
 """
 
+import os
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, Security, Depends
@@ -11,6 +12,13 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, field_validator
 from app.config import settings
 from app.rag import build_rag_chain, query_rag
+
+# ---------------------------------------------------------------------------
+# LangSmith — must be set before any LangChain imports are used
+# ---------------------------------------------------------------------------
+os.environ["LANGCHAIN_TRACING_V2"] = str(settings.langchain_tracing_v2).lower()
+os.environ["LANGCHAIN_API_KEY"] = settings.langchain_api_key
+os.environ["LANGCHAIN_PROJECT"] = settings.langchain_project
 
 # Configure logging
 logging.basicConfig(
@@ -27,10 +35,6 @@ api_key_header = APIKeyHeader(name="Authorization", auto_error=False)
 
 
 def verify_api_key(authorization: str = Security(api_key_header)):
-    """
-    Expects header:  Authorization: Bearer <your-api-key>
-    Returns the key if valid, raises 401 if missing or wrong.
-    """
     if not authorization:
         raise HTTPException(
             status_code=401,
@@ -128,6 +132,7 @@ def health():
         "embedding_model": settings.gemini_embedding_model,
         "vector_store": settings.qdrant_collection_name,
         "qdrant_url": settings.qdrant_url,
+        "langsmith_project": settings.langchain_project,
     }
 
 
