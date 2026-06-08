@@ -41,6 +41,32 @@ Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
 }
 
 
+### First question
+POST https://rag-app-prod.onrender.com/ask/chat
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "What is Acme's stock ticker symbol?",
+  "session_id": "user-123"
+}
+
+### Follow-up — no mention of Acme or founders
+POST https://rag-app-prod.onrender.com/ask/chat
+Content-Type: application/json
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+{
+  "question": "Is it spelled with 4 letters or 5?",
+  "session_id": "user-123"
+}
+
+### Clear the session
+DELETE https://rag-app-prod.onrender.com/ask/chat/user-123
+Authorization: Bearer -2gyZ_a0SDXYnbON_aZB3kPQD4l0zqUWgS7hXTBaSGQ
+
+
+
 ### Root
 GET http://127.0.0.1:8000/
 

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest tests/ -v
+        env:
+          GOOGLE_API_KEY: fake-google-key
+          GEMINI_CHAT_MODEL: gemini-2.5-flash
+          GEMINI_EMBEDDING_MODEL: gemini-embedding-2
+          QDRANT_URL: https://fake.qdrant.io
+          QDRANT_API_KEY: fake-qdrant-key
+          QDRANT_COLLECTION_NAME: rag_documents
+          LOG_LEVEL: INFO
+          API_KEY: test-api-key-123
+          LANGCHAIN_TRACING_V2: "false"
+          LANGCHAIN_API_KEY: fake-langsmith-key
+          LANGCHAIN_PROJECT: rag-app-test
